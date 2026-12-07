@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>render</title>
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: transparent; overflow: hidden; }
+  #stage { width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<script src="vendor/pixi.min.js"></script>
+<script src="vendor/pixi-spine.js"></script>
+<script>
+window.onerror = function (msg, src, line, col, err) {
+  const pre = document.createElement('pre');
+  pre.style.cssText = 'position:fixed;left:8px;top:8px;right:8px;color:#f88;background:#200;font:12px monospace;padding:8px;white-space:pre-wrap;z-index:9';
+  pre.textContent = 'JS ERROR: ' + msg + ' @' + line + ':' + col + '\n' + (err && err.stack || '');
+  document.body.appendChild(pre);
+};
+(async function () {
+  const q = new URLSearchParams(location.search);
+  const size = Math.max(128, Math.min(1024, parseInt(q.get('size') || '512', 10) || 512));
+  const job = q.get('job') || '';
+  const key = q.get('key') || '';
+  const wantSkin = q.get('skin') || '';
+  const wantAction = q.get('action') || '';
+  const PXC = () => PIXI.spine.core;
+
+  try {
+    const info = await fetch('/api/rig?' + new URLSearchParams(job ? { job } : { key })).then((r) => r.json());
+    if (info.error) throw new Error(info.error);
+    const variant = job && info.hasNew ? 'new' : 'orig';
+    const base = `/rig/${encodeURIComponent(info.job)}/${variant}/`;
+    const skelName = info.skel || info.json;
+    const isJson = /\.json$/i.test(skelName);
+
+    const [skelRaw, atlasText] = await Promise.all([
+      fetch(base + encodeURIComponent(skelName)).then((r) => {
+        if (!r.ok) throw new Error('skel');
+        return isJson ? r.json() : r.arrayBuffer();
+      }),
+      fetch(base + encodeURIComponent(info.atlas)).then((r) => {
+        if (!r.ok) throw new Error('atlas');
+        return r.text();
+      }),
+    ]);
+
+    const normalizeSkins = (src) => {
+      if (!src || typeof src !== 'object') return src;
+      const sk = src.skins;
+      if (sk && typeof sk === 'object' && !Array.isArray(sk)) {
+        src.skins = Object.keys(sk).map((name) => ({ name, attachments: (sk[name] || {}).attachments || sk[name] || {} }));
+      }
+      return src;
+    };
+
+    const atlas = await new Promise((resolve, reject) => {
+      try {
+        new (PXC().TextureAtlas)(
+          atlasText,
+          (line, cb) => cb(PIXI.BaseTexture.from(base + encodeURIComponent(line))),
+          (a) => (a ? resolve(a) : reject(new Error('atlas image')))
+        );
+      } catch (e) { reject(e); }
+    });
+    await Promise.all((atlas.pages || []).filter((p) => p && p.baseTexture).map((p) => new Promise((resolve) => {
+      if (p.baseTexture.valid) return resolve();
+      p.baseTexture.once('loaded', resolve);
+      p.baseTexture.once('error', resolve);
+      setTimeout(resolve, 8000);
+    })));
+
+    const loader = new (PXC().AtlasAttachmentLoader)(atlas);
+    const data = isJson
+      ? new (PXC().SkeletonJson)(loader).readSkeletonData(normalizeSkins(skelRaw))
+      : new (PXC().SkeletonBinary)(loader).readSkeletonData(new Uint8Array(skelRaw));
+
+    const app = new PIXI.Application({
+      width: size, height: size, backgroundColor: 0x000000, backgroundAlpha: 0,
+      antialias: true, resolution: 1, autoDensity: false,
+    });
+    document.getElementById('stage').appendChild(app.view);
+
+    const spine = new PIXI.spine.Spine(data);
+    spine.autoUpdate = false;
+    app.stage.addChild(spine);
+
+    let skin = wantSkin || (data.skins && data.skins[0] && data.skins[0].name) || 'default';
+    try {
+      spine.skeleton.setSkinByName(skin);
+      spine.skeleton.setSlotsToSetupPose();
+    } catch (e) {
+      try { spine.skeleton.setSkinByName('default'); spine.skeleton.setSlotsToSetupPose(); } catch (e2) {}
+    }
+
+    const anims = (data.animations || []).map((a) => a.name);
+    let action = wantAction && anims.includes(wantAction) ? wantAction : '';
+    if (!action) {
+      const prefer = ['idle_1', 'idle', 'stand', 'wait', 'run', 'walk'];
+      for (const k of prefer) {
+        const hit = anims.find((n) => n === k) || anims.find((n) => n.toLowerCase().includes(k));
+        if (hit) { action = hit; break; }
+      }
+      if (!action) action = anims[0] || '';
+    }
+    if (action) {
+      spine.state.setAnimation(0, action, false);
+      spine.update(0.55);
+    } else {
+      spine.skeleton.setSlotsToSetupPose();
+      spine.update(0);
+    }
+
+    const b = spine.getLocalBounds();
+    const scale = Math.min((size * 0.88) / Math.max(b.width, 1), (size * 0.88) / Math.max(b.height, 1));
+    spine.scale.set(scale);
+    spine.x = size / 2 - (b.x + b.width / 2) * scale;
+    spine.y = size / 2 - (b.y + b.height / 2) * scale;
+
+    app.renderer.render(app.stage);
+    document.title = 'READY';
+    window.__renderReady = true;
+  } catch (e) {
+    document.title = 'ERROR:' + (e && e.message ? e.message : e);
+    window.__renderError = String(e && e.stack || e);
+    const pre = document.createElement('pre');
+    pre.style.cssText = 'position:fixed;left:8px;top:8px;right:8px;color:#f88;background:#200;font:12px monospace;padding:8px;white-space:pre-wrap;z-index:9';
+    pre.textContent = 'ERROR: ' + (e && (e.stack || e.message) || e);
+    document.body.appendChild(pre);
+  }
+})();
+</script>
+</body>
+</html>

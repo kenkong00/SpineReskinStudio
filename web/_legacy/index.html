@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spine Reskin Studio · 换皮工作台</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="app">
+
+  <!-- 顶栏 -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-text">
+        <strong>Spine Reskin Studio</strong>
+        <span>换皮工作台</span>
+      </div>
+    </div>
+    <nav class="view-tabs">
+      <button class="view-tab active" data-view="workbench">换皮</button>
+      <button class="view-tab" data-view="library">成品库<b id="libCount">0</b></button>
+    </nav>
+    <div class="topbar-center">
+      <span class="asset-name" id="currentAsset">未选择资产</span>
+      <span class="chip" id="regionSummary">—</span>
+    </div>
+    <div class="topbar-right">
+      <div class="engine-pill" id="enginePill">
+        <i class="dot"></i><span>检测中</span>
+      </div>
+      <button class="btn ghost" id="btnRefresh" title="重新扫描资产目录">刷新资产</button>
+    </div>
+  </header>
+
+  <!-- 成品库 -->
+  <section class="library-view" id="viewLibrary" hidden>
+    <div class="lib-head">
+      <div class="lib-title">
+        成品库
+        <span class="lib-total" id="libTotal">0 件</span>
+        <small>每件成品都记录了来源骨架，可直接导出 Cocos / Unity 三件套</small>
+      </div>
+      <div class="lib-filters">
+        <input type="text" id="libSearch" placeholder="搜成品名 / 源文件 / 资产名…">
+        <select id="libEngine" class="mini-select">
+          <option value="">全部引擎</option>
+          <option value="comfy">ComfyUI</option>
+          <option value="mock">本地材质</option>
+        </select>
+        <select id="libGroup" class="mini-select">
+          <option value="">全部分组</option>
+        </select>
+      </div>
+    </div>
+    <div class="lib-grid" id="libGrid">
+      <div class="empty">正在读取成品…</div>
+    </div>
+  </section>
+
+  <main class="layout" id="viewWorkbench">
+
+    <!-- 左：资产库 -->
+    <aside class="panel left">
+      <div class="panel-head">
+        <span>资产库</span>
+        <span class="count" id="assetCount">0</span>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="assetSearch" placeholder="搜索资产…">
+      </div>
+      <div class="asset-tree" id="assetTree">
+        <div class="empty">正在扫描…</div>
+      </div>
+      <div class="panel-foot">
+        <div class="path-hint" id="rootPath"></div>
+      </div>
+    </aside>
+
+    <!-- 中：区域网格 -->
+    <section class="center">
+      <div class="toolbar">
+        <div class="toolbar-left">
+          <input type="text" id="regionSearch" placeholder="筛选部件名 / 部位…">
+          <select id="skinSelect" class="mini-select" title="按皮肤前缀快速选取">
+            <option value="">全部皮肤</option>
+          </select>
+          <div class="seg" id="partFilter">
+            <button class="seg-item active" data-part="">全部</button>
+          </div>
+        </div>
+        <div class="toolbar-right">
+          <button class="btn ghost sm" data-select="all">全选</button>
+          <button class="btn ghost sm" data-select="none">清空</button>
+          <button class="btn ghost sm" data-select="invert">反选</button>
+          <span class="sel-count"><b id="selCount">0</b> / <span id="totalCount">0</span></span>
+        </div>
+      </div>
+
+      <div class="stage">
+        <div class="stage-canvas" id="stageCanvas">
+          <div class="stage-empty">
+            <div class="stage-icon"></div>
+            <p>从左侧选择一个 Spine 资产开始</p>
+            <span>支持 .atlas + .png + .skel / .json</span>
+          </div>
+        </div>
+        <div class="stage-info" id="stageInfo"></div>
+      </div>
+
+      <div class="grid-wrap">
+        <div class="region-grid" id="regionGrid"></div>
+      </div>
+    </section>
+
+    <!-- 右：参数 -->
+    <aside class="panel right">
+      <div class="panel-head"><span>换皮设置</span></div>
+
+      <div class="form-block">
+        <label class="form-label">引擎</label>
+        <div class="engine-choice">
+          <button class="engine-card active" data-engine="mock">
+            <b>本地材质</b>
+            <small>即时 · 换配色/材质 · 绝不跑形</small>
+          </button>
+          <button class="engine-card" data-engine="comfy">
+            <b>ComfyUI · Qwen</b>
+            <small>本地 AI 重绘 · 每块 20~30 秒</small>
+          </button>
+          <button class="engine-card" data-engine="gemini">
+            <b>Gemini · nano-banana</b>
+            <small>云端 AI 重绘 · 每块约 3~8 秒 · 需 API Key</small>
+          </button>
+        </div>
+        <div class="engine-status" id="engineStatus"></div>
+
+        <div class="gemini-box" id="geminiBox" hidden>
+          <div class="key-row">
+            <input type="password" id="geminiKey" placeholder="粘贴 Gemini API Key（AIza…）" autocomplete="off">
+            <button class="btn ghost sm" id="btnSaveKey" type="button">保存</button>
+          </div>
+          <div class="key-row">
+            <select id="geminiModel" class="mini-select"></select>
+            <button class="btn ghost sm" id="btnTestGemini" type="button">测试连接</button>
+          </div>
+          <div class="engine-status" id="geminiStatus">Key 只保存在本机 config.json，不会上传。</div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <label class="form-label">风格预设</label>
+        <select id="stylePreset"></select>
+        <textarea id="styleCustom" rows="3" placeholder="也可以直接写：暗黑亡灵骑士，铁锈与骨质的盔甲，冷蓝色高光…"></textarea>
+      </div>
+
+      <div class="form-block">
+        <label class="form-label">
+          分部位提示词
+          <button class="mini-link" id="btnPartToggle" type="button">展开</button>
+        </label>
+        <div class="part-prompts" id="partPrompts" hidden>
+          <p class="pp-hint">想单独改脸、改衣服、改武器就写在这里。留空则统一用上面的整体风格。</p>
+          <div class="pp-row">
+            <span>头部 · 脸 / 发 / 眼 / 嘴 / 帽</span>
+            <textarea data-group="head" rows="2" placeholder="例：银白长发，发尾冰蓝渐变；金色瞳孔，肤色冷白"></textarea>
+          </div>
+          <div class="pp-row">
+            <span>身体 · 衣 / 裙 / 甲 / 手 / 腿 / 鞋</span>
+            <textarea data-group="body" rows="2" placeholder="例：黑色皮甲配暗红披风，银色扣饰与腰带"></textarea>
+          </div>
+          <div class="pp-row">
+            <span>武器 · 剑 / 盾 / 枪 / 弓</span>
+            <textarea data-group="weapon" rows="2" placeholder="例：黑曜石刀身，金色握柄，刃口泛红光"></textarea>
+          </div>
+          <div class="pp-row">
+            <span>特效 / 表情</span>
+            <textarea data-group="fx" rows="2" placeholder="例：青蓝能量光，边缘柔光扩散"></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-block">
+        <label class="form-label">高级</label>
+        <div class="row">
+          <span>边缘扩展</span>
+          <input type="range" id="padRange" min="0" max="32" value="8">
+          <b id="padValue">8px</b>
+        </div>
+        <label class="check">
+          <input type="checkbox" id="keepAlpha" checked>
+          <span>用原图 alpha 约束边缘（推荐）</span>
+        </label>
+      </div>
+
+      <div class="form-block grow">
+        <label class="form-label">执行</label>
+        <button class="btn primary lg" id="btnRun" disabled>开始换皮</button>
+        <div class="progress" id="progress" hidden>
+          <div class="progress-bar"><i id="progressFill"></i></div>
+          <div class="progress-meta">
+            <span id="progressPhase">准备中…</span>
+            <span id="progressCount">0 / 0</span>
+          </div>
+        </div>
+        <div class="result" id="result" hidden>
+          <div class="result-head">完成</div>
+          <div class="result-id" id="resultIdentity"></div>
+          <img id="resultCompare" alt="对比">
+          <div class="result-actions">
+            <a class="btn primary sm" id="btnAnim" target="_blank">动画对比</a>
+            <a class="btn primary sm" id="dlZip">导出 Cocos/Unity 包</a>
+            <a class="btn ghost sm" id="dlPng" download>贴图 PNG</a>
+            <a class="btn ghost sm" id="dlAtlas" download>atlas</a>
+            <a class="btn ghost sm" id="dlPreview" download>逐块预览</a>
+            <button class="btn ghost sm" id="btnToLibrary">去成品库</button>
+          </div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 日志 -->
+  <footer class="console">
+    <div class="console-head">
+      <span>运行日志</span>
+      <button class="btn ghost xs" id="btnClearLog">清空</button>
+    </div>
+    <div class="console-body" id="consoleBody"></div>
+  </footer>
+</div>
+
+<!-- 大图预览 -->
+<div class="modal" id="modal" hidden>
+  <div class="modal-inner">
+    <button class="modal-close" id="modalClose">×</button>
+    <img id="modalImg" alt="">
+    <div class="modal-meta" id="modalMeta"></div>
+  </div>
+</div>
+
+<script src="/app.js"></script>
+</body>
+</html>

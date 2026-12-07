@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spine Reskin Studio · 浏览 + 换装</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2322c55e'/%3E%3Ctext x='32' y='45' font-size='38' font-family='Arial' font-weight='bold' text-anchor='middle' fill='%230b0f14'%3ES%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css?v=30">
+<link rel="stylesheet" href="/browse.css?v=30">
+</head>
+<body>
+
+<div id="app" data-view="browse">
+
+  <!-- ================= 顶栏 ================= -->
+  <header class="appbar">
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div class="brand-text">
+        <strong>Spine Reskin Studio</strong>
+        <span>浏览 · 换装</span>
+      </div>
+    </div>
+
+    <nav class="mainnav" id="mainNav">
+      <button class="navbtn active" data-view="browse"><i>▦</i>浏览</button>
+      <button class="navbtn" data-view="library"><i>◈</i>文件库<b class="nav-badge" id="navDocCount">0</b></button>
+      <button class="navbtn" data-view="studio" id="navStudio" disabled><i>✦</i>换装工具</button>
+    </nav>
+
+    <div class="crumb" id="crumb">
+      <span class="crumb-dim">资源库</span>
+    </div>
+
+    <div class="top-search" id="topSearchWrap">
+      <span class="ts-ico">⌕</span>
+      <input id="search" type="search" placeholder="搜索 Spine 资源 / 文件夹…" autocomplete="off">
+    </div>
+
+    <div class="appbar-right">
+      <button class="engine-pill" id="enginePill" title="点击打开引擎设置">
+        <i class="dot"></i>
+        <b id="engineName">本地材质</b>
+        <span id="engineState">就绪</span>
+      </button>
+      <button class="icon-btn" id="btnEngineSettings" title="引擎设置">⚙</button>
+    </div>
+  </header>
+
+  <!-- ================= 浏览 ================= -->
+  <section id="viewBrowse" class="browse">
+
+    <aside class="browse-side">
+      <div class="bs-head">
+        <div class="bs-title">
+          <span>资源库</span>
+          <span class="count" id="brCount">—</span>
+          <span class="spacer"></span>
+          <button class="mini-btn" id="brFlip" title="全部展开 / 全部收起">⊟</button>
+          <button class="mini-btn" id="brRefresh" title="重新扫描资源库">↻</button>
+          <button class="mini-btn accent" id="brAddMount" title="添加文件夹：自动识别里面（含子文件夹）所有 Spine">＋</button>
+        </div>
+        <div class="bs-crumbs" id="brCrumbs">所有文件夹 · 点分类展开 / 收起</div>
+      </div>
+      <div class="bs-list" id="brList">
+        <div class="bs-empty">正在扫描资源库…</div>
+      </div>
+      <div class="bs-batch" id="brBatch" hidden>
+        <span id="brBatchCount">已选 0 项</span>
+        <button data-batch="open">用工具打开</button>
+        <button data-batch="hide">隐藏</button>
+        <button data-batch="clear">取消</button>
+      </div>
+      <div class="bs-foot"><span id="brHint">选择一个文件夹开始浏览</span></div>
+    </aside>
+
+    <main class="browse-stage-wrap">
+      <div class="browse-stage-top">
+        <div class="bchip" id="brChip">
+          <b id="brName">未选择资源</b>
+          <span id="brMeta">从左侧资源库选一个 Spine</span>
+          <span class="bchip-doc" id="brDocChip" hidden></span>
+        </div>
+        <div class="browse-stage-tools">
+          <button class="chip-btn" id="brGrid" data-on="0" title="切换资源列表 / 网格视图">
+            <svg viewBox="0 0 24 24"><path d="M4 9h16M4 15h16M9 4v16M15 4v16"/></svg>
+          </button>
+          <button class="chip-btn" id="brShot" title="导出当前画面 PNG">
+            <svg viewBox="0 0 24 24"><path d="M4 8.5h3l1.4-2h7.2L17 8.5h3v11H4z"/><circle cx="12" cy="13.5" r="3.2"/></svg>
+          </button>
+          <button class="btn primary" id="brOpenTool" disabled>用换装工具打开</button>
+        </div>
+      </div>
+
+      <div class="browse-stage" id="brStage"></div>
+
+      <div class="browse-empty" id="brEmpty">
+        <div class="be-art">
+          <svg viewBox="0 0 120 120">
+            <circle cx="60" cy="60" r="46" fill="none" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="4 7"/>
+            <path d="M60 30v26M60 68v22M44 62l16 8 16-8" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-linecap="round"/>
+            <circle cx="60" cy="56" r="5" fill="currentColor" fill-opacity=".5"/>
+          </svg>
+        </div>
+        <h2>从左侧选一个 Spine 资源</h2>
+        <p>单击预览动画，双击直接送进换装工具。滚轮缩放，拖拽平移。</p>
+      </div>
+
+      <div class="browse-playbar" id="brPlaybar">
+        <div class="pb-group">
+          <button class="pb-btn" id="btnPrev" title="上一个动画">
+            <svg viewBox="0 0 24 24"><path d="M7 5v14M19 5l-9 7 9 7z"/></svg>
+          </button>
+          <button class="pb-btn main" id="btnPlay" title="播放 / 暂停（空格）">
+            <svg viewBox="0 0 24 24" id="icoPlay"><path d="M7 5l12 7-12 7z"/></svg>
+          </button>
+          <button class="pb-btn" id="btnNext" title="下一个动画">
+            <svg viewBox="0 0 24 24"><path d="M17 5v14M5 5l9 7-9 7z"/></svg>
+          </button>
+        </div>
+        <div class="pb-group">
+          <button class="pb-btn toggle" id="btnLoop" data-on="1" title="循环播放">
+            <svg viewBox="0 0 24 24"><path d="M6 8h9a3.5 3.5 0 0 1 0 7h-1"/><path d="M8.4 5.6L6 8l2.4 2.4M18 16h-9a3.5 3.5 0 0 1 0-7h1"/><path d="M15.6 18.4L18 16l-2.4-2.4"/></svg>
+          </button>
+        </div>
+        <div class="pb-group speed">
+          <span class="pb-label">速度</span>
+          <input type="range" id="speed" min="0.1" max="2" step="0.05" value="1">
+          <span class="pb-val" id="speedVal">1.00×</span>
+        </div>
+        <div class="pb-group timeline">
+          <span class="pb-val mono" id="timeNow">0.00</span>
+          <input type="range" id="timeSlider" min="0" max="1" step="0.001" value="0">
+          <span class="pb-val mono dim" id="timeTotal">0.00</span>
+        </div>
+        <div class="pb-group zoom">
+          <button class="pb-btn" id="btnZoomOut" title="缩小">
+            <svg viewBox="0 0 24 24"><path d="M6 12h12"/></svg>
+          </button>
+          <span class="pb-val mono" id="zoomVal">100%</span>
+          <button class="pb-btn" id="btnZoomIn" title="放大">
+            <svg viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></svg>
+          </button>
+          <button class="pb-btn" id="btnFit" title="适应视图（F）">
+            <svg viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="browse-statusbar">
+        <span id="brStatus">就绪</span>
+        <span class="spacer"></span>
+        <span id="brStZoom">100%</span>
+        <span id="brStAnim">—</span>
+      </div>
+
+      <div class="toast-wrap" id="brToasts"></div>
+    </main>
+
+    <aside class="browse-inspector">
+      <div class="bseg" id="brTabs">
+        <button data-tab="props" class="active">属性</button>
+        <button data-tab="anim">动作</button>
+        <button data-tab="doc">换装文件</button>
+      </div>
+
+      <div class="binsp-body">
+        <section class="bpane on" data-pane="props">
+          <div class="model-card" id="brModelCard">
+            <div class="mc-name">未载入</div>
+            <div class="mc-meta">—</div>
+          </div>
+          <div class="stats" id="brStats"></div>
+          <div class="block" id="brSkinBlock" hidden>
+            <div class="block-title">皮肤</div>
+            <div class="chips" id="brSkins"></div>
+          </div>
+          <div class="block">
+            <div class="block-title">说明</div>
+            <div class="bhelp">这里只做浏览和预览，源文件不会被修改。需要换皮时点顶部的「用换装工具打开」，工具生成并保存后才会进入「文件库」。</div>
+          </div>
+        </section>
+
+        <section class="bpane" data-pane="anim">
+          <div class="block">
+            <div class="block-title">动画 <span class="count" id="brAnimCount">0</span></div>
+            <div class="anim-search"><input id="brAnimFilter" placeholder="筛选动画名…"></div>
+            <div class="anim-list" id="brAnimList"><div class="empty-note">先载入一个资源</div></div>
+          </div>
+          <div class="block">
+            <div class="block-title">播放</div>
+            <div class="bhelp">点动画行立即播放；空格播放/暂停，← → 切换动画。</div>
+          </div>
+        </section>
+
+        <section class="bpane" data-pane="doc">
+          <div id="brDocPanel"></div>
+        </section>
+      </div>
+    </aside>
+  </section>
+
+  <!-- ================= 文件库 ================= -->
+  <section id="viewLibrary" class="doclib" hidden>
+    <div class="doclib-head">
+      <div class="doclib-title">
+        <h1>文件库</h1>
+        <p>这里只有工具真正生成并保存过的换装文件。原始素材留在「浏览」里，不会被写进这里。</p>
+      </div>
+      <div class="doclib-tools">
+        <div class="search-box">
+          <span>⌕</span>
+          <input id="docSearch" placeholder="搜索换装文件 / 源资产…">
+        </div>
+        <select id="docSort" class="mini-select">
+          <option value="updated">最近更新</option>
+          <option value="created">最近创建</option>
+          <option value="name">按名称</option>
+        </select>
+        <button class="btn ghost" id="btnGoBrowse">去浏览素材</button>
+      </div>
+    </div>
+
+    <div class="doc-grid" id="docGrid">
+      <div class="empty">正在读取文件库…</div>
+    </div>
+
+    <div class="doclib-foot">
+      <span>文件库目录</span>
+      <code id="docRoot">—</code>
+      <span class="spacer"></span>
+      <b id="docCount">0</b> 个换装文件
+      <span class="dot-sep">·</span>
+      <button class="link-btn" id="btnRevealLibrary">打开目录</button>
+    </div>
+  </section>
+
+  <!-- ================= 换装工作台 ================= -->
+  <main id="viewStudio" class="studio" hidden>
+
+    <aside class="ws-left">
+      <div class="ws-file" id="wsFile">
+        <div class="ws-file-thumb" id="wsFileThumb"></div>
+        <div class="ws-file-info">
+          <b id="wsFileTitle">未打开</b>
+          <span id="wsFileMeta">—</span>
+        </div>
+      </div>
+
+      <div class="doc-actions-row">
+        <button class="mini-btn" id="btnRenameDoc" title="重命名换装文件">✎ 改名</button>
+        <button class="mini-btn" id="btnRevealDoc" title="在资源管理器打开">打开目录</button>
+        <button class="mini-btn danger" id="btnDeleteDoc" title="删除这个换装文件">删除</button>
+      </div>
+
+      <div class="panel-title">
+        <span>换装成品</span>
+        <b id="versionCount">0</b>
+        <span class="spacer"></span>
+        <button class="mini-btn accent" id="btnNewVersion" title="基于原始资产再做一个新的成品">＋ 新建</button>
+      </div>
+
+      <div class="product-list" id="versionList">
+        <div class="empty small">正在读取成品…</div>
+      </div>
+
+      <div class="ws-left-foot">
+        <button class="btn ghost sm" id="btnBackLibrary">← 文件库</button>
+        <button class="btn ghost sm" id="btnGoBrowse2">浏览素材</button>
+      </div>
+    </aside>
+
+    <section class="ws-center">
+      <div class="center-head">
+        <div class="mode-switch" id="modeSwitch">
+          <button data-mode="parts" class="active"><i>◫</i>部件对比</button>
+          <button data-mode="anim"><i>▶</i>动画演示</button>
+        </div>
+        <div class="center-title" id="centerTitle">—</div>
+        <div class="center-actions">
+          <span class="chip" id="selChip">0 块</span>
+          <span class="chip muted" id="versionChip">原始资产</span>
+        </div>
+      </div>
+
+      <div class="center-body">
+        <div id="partsView" class="parts-view">
+          <div class="part-stage" id="partStage">
+            <div class="stage-empty">
+              <div class="stage-empty-icon"></div>
+              <b>从下方选择一个部件</b>
+              <span>左边是原图，右边是换皮结果，可以严格对比</span>
+            </div>
+          </div>
+
+          <div class="parts-dock">
+            <div class="parts-toolbar">
+              <input type="text" id="regionSearch" placeholder="筛选部件名 / 部位…">
+              <select id="skinSelect" class="mini-select" title="按皮肤前缀筛选，选中会勾选该套全部块">
+                <option value="">全部皮肤</option>
+              </select>
+              <div class="seg" id="partGroupFilter"></div>
+              <span class="spacer"></span>
+              <button class="btn ghost xs" data-select="all">全选</button>
+              <button class="btn ghost xs" data-select="none">清空</button>
+              <button class="btn ghost xs" data-select="invert">反选</button>
+              <span class="sel-count"><b id="selCount">0</b> / <span id="totalCount">0</span></span>
+            </div>
+            <div class="parts-grid" id="partsGrid"></div>
+          </div>
+        </div>
+
+        <div id="animView" class="anim-view-host" hidden></div>
+      </div>
+
+      <div class="statusbar">
+        <span class="status-dot idle" id="statusDot"></span>
+        <span id="statusText">就绪</span>
+        <div class="status-progress" id="statusProgress" hidden><i id="statusFill"></i></div>
+        <span class="spacer"></span>
+        <button class="mini-btn danger" id="btnCancelJob" hidden>取消任务</button>
+        <button class="mini-btn" id="btnLog">运行日志</button>
+      </div>
+    </section>
+
+    <aside class="ws-right">
+      <div class="ws-right-scroll">
+        <div id="inspector"></div>
+        <div id="jobSettings"></div>
+      </div>
+
+      <div class="run-dock" id="runDock">
+        <div class="run-info" id="runInfo">选择部件后开始换装</div>
+        <button class="btn primary block" id="btnRun" disabled>开始换装 <b id="runCount">0</b></button>
+        <div class="run-progress" id="runProgress" hidden>
+          <div class="bar"><i id="runFill"></i></div>
+          <div class="run-progress-meta"><span id="runPhase">准备中…</span><span id="runCountText">0 / 0</span></div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- 日志抽屉 -->
+  <div class="log-drawer" id="logDrawer" hidden>
+    <div class="log-head">
+      <span>运行日志</span>
+      <span class="spacer"></span>
+      <button class="mini-btn" id="btnClearLog">清空</button>
+      <button class="mini-btn" id="btnCloseLog">×</button>
+    </div>
+    <div class="log-body" id="logBody"></div>
+  </div>
+
+  <!-- 通用确认 / 输入弹窗 -->
+  <div class="modal" id="askModal" hidden>
+    <div class="modal-card ask-modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="askTitle">确认</h2>
+          <p id="askText"></p>
+        </div>
+        <button class="modal-x" id="askX">×</button>
+      </div>
+      <div class="modal-body" id="askInputWrap" hidden>
+        <div class="field">
+          <label>名称</label>
+          <input id="askInput" type="text" maxlength="80" autocomplete="off">
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="askCancel">取消</button>
+        <button class="btn primary" id="askOk">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 引擎设置 -->
+  <div class="modal" id="engineModal" hidden>
+    <div class="modal-card engine-modal">
+      <div class="modal-head">
+        <div>
+          <h2>引擎设置</h2>
+          <p>引擎只负责「怎么生成」，不改变部件选择和提示词。</p>
+        </div>
+        <button class="modal-x" data-close="engineModal">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="engine-list" id="engineList">
+          <button class="engine-option" data-engine="mock">
+            <div class="eo-icon local"></div>
+            <div class="eo-text">
+              <b>本地材质</b>
+              <span>按预设做色相 / 材质重映射，保留 alpha，绝不跑形。即时完成。</span>
+            </div>
+            <i class="eo-check"></i>
+          </button>
+          <button class="engine-option" data-engine="comfy">
+            <div class="eo-icon comfy"></div>
+            <div class="eo-text">
+              <b>ComfyUI · Qwen</b>
+              <span>调用本机 ComfyUI 的 Qwen-Image 2.1 重绘，每块约 20~30 秒。</span>
+            </div>
+            <i class="eo-check"></i>
+          </button>
+          <button class="engine-option" data-engine="gemini">
+            <div class="eo-icon gemini"></div>
+            <div class="eo-text">
+              <b>Gemini · nano-banana</b>
+              <span>调用云端 Gemini 图像模型，每块约 3~8 秒，需要 API Key。</span>
+            </div>
+            <i class="eo-check"></i>
+          </button>
+        </div>
+
+        <div class="engine-config" id="comfyConfig" hidden>
+          <div class="field">
+            <label>ComfyUI 地址</label>
+            <input id="comfyUrl" placeholder="http://127.0.0.1:8188">
+          </div>
+          <div class="engine-status-line" id="comfyStatus">检测中…</div>
+          <div class="engine-config-actions">
+            <button class="btn ghost sm" id="btnTestComfy">测试连接</button>
+          </div>
+        </div>
+
+        <div class="engine-config" id="geminiConfig" hidden>
+          <div class="field">
+            <label>Gemini API Key</label>
+            <input id="geminiKey" type="password" placeholder="AIza…" autocomplete="off">
+          </div>
+          <div class="field-row">
+            <div class="field grow">
+              <label>模型</label>
+              <select id="geminiModel" class="mini-select block"></select>
+            </div>
+            <button class="btn ghost sm" id="btnTestGemini">测试连接</button>
+          </div>
+          <div class="engine-status-line" id="geminiStatus">Key 只保存在本机 config.json。</div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" data-close="engineModal">取消</button>
+        <button class="btn primary" id="btnSaveEngine">保存并使用</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 最终提示词预览 -->
+  <div class="modal" id="promptModal" hidden>
+    <div class="modal-card prompt-modal">
+      <div class="modal-head">
+        <div>
+          <h2 id="promptModalTitle">最终提示词</h2>
+          <p>这是真正会发给引擎的完整提示词，第一行就是部件名。</p>
+        </div>
+        <button class="modal-x" data-close="promptModal">×</button>
+      </div>
+      <div class="modal-body">
+        <pre class="prompt-pre" id="promptPre"></pre>
+      </div>
+      <div class="modal-foot">
+        <button class="btn ghost" id="btnCopyPrompt">复制提示词</button>
+        <button class="btn primary" data-close="promptModal">关闭</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 通用大图预览 -->
+  <div class="modal" id="imageModal" hidden>
+    <div class="image-modal-inner">
+      <button class="modal-x image-x" data-close="imageModal">×</button>
+      <img id="imageModalImg" alt="">
+      <div class="image-modal-meta" id="imageModalMeta"></div>
+    </div>
+  </div>
+
+  <!-- 添加文件夹 -->
+  <div class="modal" id="pickModal" hidden>
+    <div class="modal-card pick-card">
+      <div class="modal-head">
+        <h3>添加文件夹</h3>
+        <button class="modal-x" id="pickClose">×</button>
+      </div>
+      <div class="pick-bar">
+        <button class="mini-btn" id="pickUp" title="上一层">↑</button>
+        <span class="pick-path" id="pickPath">选择磁盘</span>
+      </div>
+      <div class="pick-list" id="pickList"></div>
+      <div class="pick-foot">
+        <span class="pick-hint" id="pickHint">选中的文件夹会被挂载到资源库，只读扫描，不会改动文件。</span>
+        <button class="btn ghost" id="pickCancel">取消</button>
+        <button class="btn primary" id="pickOk">选这个文件夹</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 资源库右键菜单 -->
+  <div class="lib-menu" id="libMenu" hidden></div>
+
+  <div class="toast" id="toast" hidden></div>
+</div>
+
+<script src="/vendor/pixi.min.js"></script>
+<script src="/vendor/pixi-spine.js"></script>
+<script src="/anim.js?v=30"></script>
+<script type="module" src="/js/app.js?v=30"></script>
+</body>
+</html>

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>动画对比 · Spine Reskin Studio</title>
+<link rel="stylesheet" href="compare.css?v=2">
+</head>
+<body>
+
+<div id="app">
+
+  <header class="bar">
+    <a class="back" id="btnBack" href="index.html">← 返回</a>
+    <div class="title">
+      <b id="assetName">加载中…</b>
+      <span id="assetMeta"></span>
+    </div>
+
+    <div class="ctrl">
+      <label>动画</label>
+      <select id="animSelect"></select>
+
+      <label>皮肤</label>
+      <select id="skinSelect"></select>
+
+      <button class="btn" id="btnPlay">暂停</button>
+      <button class="btn icon" id="btnPrev" title="上一帧">◀|</button>
+      <button class="btn icon" id="btnNext" title="下一帧">|▶</button>
+
+      <label>速度</label>
+      <select id="speedSelect">
+        <option value="0.25">0.25×</option>
+        <option value="0.5">0.5×</option>
+        <option value="1" selected>1×</option>
+        <option value="1.5">1.5×</option>
+        <option value="2">2×</option>
+      </select>
+
+      <button class="btn" id="btnReset">复位视图</button>
+      <button class="btn ghost" id="btnShot">导出对比图</button>
+    </div>
+  </header>
+
+  <div class="anim-bar" id="animBar"></div>
+
+  <main class="stage" id="stage">
+    <div class="pane-label left">原图</div>
+    <div class="pane-label right" id="rightLabel">换皮后</div>
+    <div class="divider"></div>
+
+    <div class="hint" id="hint">滚轮缩放 · 拖拽平移 · 双击复位</div>
+
+    <div class="loading" id="loading">
+      <div class="spin"></div>
+      <p id="loadingText">正在加载骨骼…</p>
+    </div>
+
+    <div class="error" id="error" hidden></div>
+  </main>
+
+  <footer class="timeline">
+    <span class="tcur" id="tCur">0.00s</span>
+    <input type="range" id="scrub" min="0" max="1" step="0.001" value="0">
+    <span class="tmax" id="tMax">0.00s</span>
+    <span class="loop"><label><input type="checkbox" id="chkLoop" checked> 循环</label></span>
+  </footer>
+
+</div>
+
+<script src="vendor/pixi.min.js"></script>
+<script src="vendor/pixi-spine.js"></script>
+<script src="compare.js?v=4"></script>
+</body>
+</html>
+
