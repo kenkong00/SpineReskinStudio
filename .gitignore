@@ -1,8 +1,8 @@
-# 本地配置：含 API Key 与本机绝对路径，请勿提交
-config.json
-
 # 运行时数据：缩略图缓存 / 文件库 / 用户生成的成品
 work/
+
+# 工作区本地数据（会话记忆），不入库
+.workbuddy/
 
 # Python
 __pycache__/

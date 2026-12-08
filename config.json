@@ -1,0 +1,22 @@
+{
+  "spine_root": "L:\\AI work\\spine换装AI修改\\spine",
+  "mounts": [
+    {
+      "id": "main",
+      "name": "素材库",
+      "path": "L:\\AI work\\spine换装AI修改\\spine",
+      "main": true
+    }
+  ],
+  "host": "127.0.0.1",
+  "port": 8777,
+  "comfy_url": "http://127.0.0.1:8188",
+  "comfy_workflow": "L:\\AI work\\spine换装AI修改\\SpineReskinStudio\\workflow\\qwen_edit_api.json",
+  "comfy_output_node": "",
+  "comfy_max_side": 1024,
+  "gemini_api_key": "",
+  "gemini_model": "gemini-2.5-flash-image",
+  "gemini_base": "https://generativelanguage.googleapis.com/v1beta",
+  "gemini_max_side": 1024,
+  "active_engine": "comfy"
+}
